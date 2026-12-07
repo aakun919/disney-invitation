@@ -165,6 +165,21 @@ p {
   transform: none;
 }
 
+/* S01: スライドインの方向バリエーション（左右から） */
+.reveal--left {
+  transform: translateX(calc(var(--reveal-distance) * -1));
+}
+
+.reveal--right {
+  transform: translateX(var(--reveal-distance));
+}
+
+/* S16: フリップイン（奥から起き上がる。タイムラインカード用） */
+.reveal--flip {
+  transform: perspective(700px) rotateX(9deg) translateY(14px);
+  transform-origin: 50% 0;
+}
+
 /* 背景の星屑キャンバス（装飾・操作対象外） */
 .starfield {
   position: fixed;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ScheduleItem } from "../types";
 import { CATEGORY_LABEL } from "../data/categories";
 import { jstNowMinutes, jstToday, parseTimeToMinutes } from "../lib/trip";
@@ -30,6 +30,8 @@ type NowState = "past" | "now" | "upcoming";
  *   過ぎた予定は静かに沈ませる（1分ごとに再評価）
  * - B2: 説明文がある予定は「詳しく見る」で展開できる
  * - .reveal クラスでスクロール連動フェードイン（base.css で定義済み）
+ * - S10: 読み進めるほど時間軸の金の線が伸びる（--tl-progress）
+ * - S16: カードは奥から起き上がるフリップインで登場する
  */
 export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: TimelineProps) {
   // D2: お気に入り絞り込み（保存値の購読。OFF の間は全件そのまま）
@@ -70,6 +72,35 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
     return idx;
   }, [isToday, ranges, nowMin]);
 
+  // S10: スクロール量に応じて金の線を伸ばす（装飾のみ。当日モードの意味は変えない）
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.style.setProperty("--tl-progress", "1");
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const p = (window.innerHeight * 0.78 - rect.top) / Math.max(rect.height, 1);
+      el.style.setProperty("--tl-progress", String(Math.min(1, Math.max(0, p))));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [visibleItems.length]);
+
   const stateOf = (index: number): NowState | null => {
     if (!isToday) return null;
     const { start, end } = ranges[index];
@@ -81,7 +112,7 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
   };
 
   return (
-    <section className="timeline" aria-label={dayLabel ?? undefined}>
+    <section className="timeline" aria-label={dayLabel ?? undefined} ref={sectionRef}>
       <h2 className="timeline__day-label">{dayLabel}</h2>
       {visibleItems.map((item, i) => (
         <TimelineCard key={item.id} item={item} nowState={stateOf(i)} />
@@ -106,6 +137,7 @@ function TimelineCard({
   const className = [
     "timeline__item",
     "reveal",
+    "reveal--flip",
     nowState === "now" ? "timeline__item--now" : "",
     nowState === "past" ? "timeline__item--past" : "",
   ]
@@ -114,7 +146,10 @@ function TimelineCard({
 
   return (
     <article className={className}>
-      <time className="timeline__time" dateTime={item.time}>
+      <time
+        className={`timeline__time${item.status === "confirmed" ? " timeline__time--confirmed" : ""}`}
+        dateTime={item.time}
+      >
         {item.time}
         {item.endTime ? ` – ${item.endTime}` : ""}
       </time>

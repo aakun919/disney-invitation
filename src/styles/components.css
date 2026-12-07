@@ -181,11 +181,26 @@
   width: 1px;
   background: linear-gradient(
     180deg,
-    rgba(201, 169, 106, 0.15) 0%,
-    rgba(201, 169, 106, 0.45) 15%,
-    rgba(201, 169, 106, 0.45) 85%,
-    rgba(201, 169, 106, 0.15) 100%
+    rgba(201, 169, 106, 0.08) 0%,
+    rgba(201, 169, 106, 0.22) 15%,
+    rgba(201, 169, 106, 0.22) 85%,
+    rgba(201, 169, 106, 0.08) 100%
   );
+}
+
+/* S10: 読み進めるほど伸びる金の線（--tl-progress は Timeline が更新する） */
+.timeline::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 6px;
+  width: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(201, 169, 106, 0.55);
+  transform: scaleY(var(--tl-progress, 0));
+  transform-origin: 50% 0;
+  z-index: 1;
 }
 
 .timeline__day-label {
@@ -259,6 +274,22 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* S09: 確定した時刻に引く金のマーカー（カード表示時に伸びる） */
+.timeline__time--confirmed {
+  background-image: linear-gradient(
+    rgba(201, 169, 106, 0.5),
+    rgba(201, 169, 106, 0.5)
+  );
+  background-repeat: no-repeat;
+  background-position: 0 92%;
+  background-size: 0% 2px;
+  transition: background-size var(--dur-slow) var(--ease-out) 250ms;
+}
+
+.timeline__item.is-visible .timeline__time--confirmed {
+  background-size: 100% 2px;
 }
 
 .timeline__body {
@@ -461,6 +492,10 @@
   }
 
   .timeline::before {
+    left: 10px;
+  }
+
+  .timeline::after {
     left: 10px;
   }
 

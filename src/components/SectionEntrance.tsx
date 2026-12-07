@@ -6,11 +6,13 @@ import { useEffect, useRef, useState } from "react";
  * - ミュート自動再生・ループ・インライン再生が前提
  * - prefers-reduced-motion では動画を出さず、ポスター静止画だけを表示する
  * - 映像そのものがサイトの基調色（ネイビー）へフェードイン/アウトする作り
+ * - S14: 画面の中央に来たらモノクロから色づく（一度だけ）
  */
 export default function SectionEntrance() {
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [shouldLoad, setShouldLoad] = useState(false);
+  const [colorized, setColorized] = useState(false);
   const [reducedMotion] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -39,6 +41,27 @@ export default function SectionEntrance() {
     return () => observer.disconnect();
   }, [reducedMotion]);
 
+  // S14: フレームが画面中央に来たら色づかせる
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setColorized(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setColorized(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.45 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // source を差し込んだら明示的に load + play する（autoPlay 属性だけでは後差しが動かないため）
   useEffect(() => {
     if (!shouldLoad) return;
@@ -65,7 +88,7 @@ export default function SectionEntrance() {
           旅の続きは、扉の先で静かに待っています。
         </p>
 
-        <div className="entrance__frame" ref={frameRef}>
+        <div className={`entrance__frame${colorized ? " is-colorized" : ""}`} ref={frameRef}>
           {reducedMotion ? (
             <img
               className="entrance__media"

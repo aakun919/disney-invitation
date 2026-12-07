@@ -1,0 +1,170 @@
+import { test, expect } from "@playwright/test";
+
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:4173";
+const JS_ERRORS: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  page.on("console", (msg) => {
+    if (msg.type() === "error" || msg.type() === "warning") {
+      JS_ERRORS.push(`[${msg.type()}] ${msg.text()}`);
+    }
+  });
+  page.on("pageerror", (e) => JS_ERRORS.push(e.message));
+});
+
+test.afterEach(() => {
+  const realErrors = JS_ERRORS.filter((m) => !m.includes("Warning:"));
+  expect(realErrors).toEqual([]);
+  JS_ERRORS.length = 0;
+});
+
+/** オープニングをスキップしてプレビュー画面に到達する */
+async function reachPreview(page, { width, height }) {
+  await page.setViewportSize({ width, height });
+  await page.goto(BASE);
+  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  try {
+    await skip.click({ timeout: 8000 });
+  } catch {
+    /* short mode: skip button does not appear */
+  }
+  await expect(page.getByRole("heading", { name: "1日目" }).first()).toBeVisible({
+    timeout: 10000,
+  });
+}
+
+async function scrollToSelector(page, selector: string, block: ScrollLogicalPosition = "start") {
+  await page.evaluate(
+    ([sel, blk]) => {
+      document.querySelector(sel)?.scrollIntoView({ block: blk, behavior: "instant" as ScrollBehavior });
+    },
+    [selector, block] as const
+  );
+  await page.waitForTimeout(450);
+}
+
+test("S13+S12: スクロール誘導は消え、戻るボタンで先頭に戻れる（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const cue = page.locator(".scroll-cue");
+  await expect(cue).not.toHaveClass(/is-hidden/);
+  const backToTop = page.locator(".back-to-top");
+  await expect(backToTop).not.toHaveClass(/is-visible/);
+
+  await page.evaluate(() => window.scrollTo(0, 2000));
+  await expect(cue).toHaveClass(/is-hidden/);
+  await expect(backToTop).toHaveClass(/is-visible/);
+
+  await backToTop.click();
+  await page.waitForFunction(() => window.scrollY < 10, null, { timeout: 5000 });
+});
+
+test("S08: スクロールスパイが今いる日の行を示す（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  await scrollToSelector(page, "#day2");
+  await expect(page.locator('a.intro__overview-item[href="#day2"]')).toHaveClass(/is-current/);
+  await expect(page.locator('a.intro__overview-item[href="#day2"]')).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+
+  await scrollToSelector(page, "#departure");
+  await expect(page.locator('a.intro__overview-item[href="#departure"]')).toHaveClass(
+    /is-current/
+  );
+  await expect(page.locator('a.intro__overview-item[href="#day2"]')).not.toHaveClass(
+    /is-current/
+  );
+});
+
+test("S10: タイムラインの金の線が読み進めで伸びる（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const readProgress = () =>
+    page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>("#day1 .timeline");
+      return parseFloat(el?.style.getPropertyValue("--tl-progress") || "0");
+    });
+
+  expect(await readProgress()).toBeLessThan(0.05);
+
+  await scrollToSelector(page, "#day1 .timeline", "center");
+  await expect.poll(readProgress, { timeout: 5000 }).toBeGreaterThan(0.25);
+
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>("#day1 .timeline");
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY + el.offsetHeight;
+      window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+    }
+  });
+  await expect.poll(readProgress, { timeout: 5000 }).toBe(1);
+});
+
+test("S09: 出発の事実と確定した時刻にマーカーが付く（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const marker = page.locator(".marker-sweep");
+  await expect(marker).toHaveCount(1);
+  await expect(marker).toContainText("のぞみ46号");
+
+  // 確定した時刻: 往路の列車・チェックイン・復路の列車
+  await expect(page.locator(".timeline__time--confirmed")).toHaveCount(3);
+});
+
+test("S01+S16: ヒーローは横から、カードはフリップで登場する（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  await expect(page.locator("#departure .section-hero")).toHaveClass(/reveal--left/);
+  await expect(page.locator("#day1 .section-hero")).toHaveClass(/reveal--right/);
+  await expect(page.locator("#day2 .section-hero")).toHaveClass(/reveal--left/);
+
+  const card = page.locator("#departure .timeline__item").first();
+  await expect(card).toHaveClass(/reveal--flip/);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveClass(/is-visible/);
+});
+
+test("S14: アーチ映像は中央に来たら色づく（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const frame = page.locator(".entrance__frame");
+  await expect(frame).not.toHaveClass(/is-colorized/);
+
+  await scrollToSelector(page, ".entrance__frame", "center");
+  await expect(frame).toHaveClass(/is-colorized/);
+  const filter = await page.evaluate(() => {
+    const media = document.querySelector(".entrance__media");
+    return media ? getComputedStyle(media).filter : "";
+  });
+  // 色づきの遷移が終わるまで待つ
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const media = document.querySelector(".entrance__media");
+          return media ? getComputedStyle(media).filter : "";
+        }),
+      { timeout: 5000 }
+    )
+    .toBe("none");
+  expect(filter).not.toBe("");
+});
+
+test("reduced-motion: 線は全長で静止し、映像は最初からカラー（390px）", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const progress = await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>("#day1 .timeline");
+    return el?.style.getPropertyValue("--tl-progress");
+  });
+  expect(progress).toBe("1");
+
+  const filter = await page.evaluate(() => {
+    const media = document.querySelector(".entrance__media");
+    return media ? getComputedStyle(media).filter : "";
+  });
+  expect(filter).toBe("none");
+});

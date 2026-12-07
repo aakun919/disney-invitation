@@ -3,7 +3,7 @@ import OrnamentGem from "./OrnamentGem";
 export default function SectionNight() {
   return (
     <div className="section-night">
-      <div className="section-night__inner container">
+      <div className="section-night__inner container reveal reveal--right">
         <div className="section-night__latin-wrap">
           <span className="section-hero__line" aria-hidden="true" />
           <p className="latin-label section-hero__latin">SPECIAL NIGHT</p>

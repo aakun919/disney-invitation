@@ -305,3 +305,18 @@ EXダイナミックパックの予約確定内容を反映した（パーク内
 - DAY2: 退園を 18:00「退園・東京駅へ」（tentative）に変更し、のぞみ87号 東京19:39→名古屋21:17（confirmed）を追加
 - 3/13 夜の宿泊については秘密情報の境界を厳守し、サイト内に具体名・示唆を一切入れていない
 - フォント再生成済み（build-fonts.py）。検証: build / lint / check:content / check:secrets PASS、E2E 31/31 PASS（D2 テストの空表示件数を新セクション分 2→3 に更新）
+
+## 17. 2026-12-07 共通モーション語彙 v1 の組み込み（M1+M2）
+
+正本 `~/workspace/motion-library/motion-vocabulary-v1.md` の S 番号で実装した。組み込み案は goals 側 `motion-integration-proposal.md`。依存追加なし（CSS + IntersectionObserver）、reduced-motion では全て静止・即時表示。
+
+- S01 スライドイン: `.reveal--left/right` を追加し、セクションヒーロー（出発=左、1日目=右、2日目=左、夜=右）に方向違いで適用。横スクロール防止に `.preview-page` へ `overflow-x: clip`
+- S10 伸びるタイムライン: `.timeline::after` の金の線を `--tl-progress`（Timeline がスクロール量から更新）で伸ばす。土台の線は薄くして伸びが読めるようにした。reduced-motion では全長静止
+- S08 スクロールスパイ: イントロ概要の行が今いる日を金で追う（夜セクションは 3.13 行扱い、aria-current 付き）
+- S09 マーカー: イントロの「出発」事実と、確定した予定の時刻に金のマーカーが伸びる
+- S12 トップへ戻るボタン: 新規 `BackToTop.tsx`（画面高さの 3/4 進んだら表示、印刷では非表示）
+- S13 スクロール誘導: イントロ末尾の SCROLL 線（最初のスクロールで消える）
+- S16 フリップイン: タイムラインカードが奥から起き上がる（カードの transition を統合し、従来の速い上昇を是正）
+- S14 モノクロ→カラー: E2 アーチ映像が画面中央に来たら色づく（reduced-motion では最初からカラー）
+- 見送り: S05（S14 と排他）、S02（ギャラリー採用時）、S03/S06/S11/S15/S04/S07（案の理由どおり）。ドラッグ系は将来のしおりビルダー連携メモのみ
+- 検証: build / lint / check:content / check:secrets PASS、E2E 38/38 PASS（新規 motion.spec.ts 7件含む）、390px スクリーンショットで目視確認

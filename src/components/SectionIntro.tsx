@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DAYPART_GREETING,
   daysUntilDeparture,
@@ -19,6 +19,9 @@ import OrnamentGem from "./OrnamentGem";
  * - A3: 挨拶文とカウントダウン表示が日付（フェーズ）で変わる
  * - A4: 行程の骨子の行から各日のセクションへジャンプできる
  * - C1: 題字を3回タップすると小さな「発見」がある（中身は汎用メッセージのみ）
+ * - S08: 今読んでいる日の行を金で追いかける（スクロールスパイ）
+ * - S09: 出発の事実に金のマーカーを引く
+ * - S13: 末尾にスクロール誘導（最初のスクロールで消える）
  */
 
 const LEADS: Record<TripPhase, string> = {
@@ -69,6 +72,42 @@ export default function SectionIntro() {
   const tapsRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
   const [found, setFound] = useState(false);
   const foundTimerRef = useRef<number | null>(null);
+
+  // S08: スクロールスパイ（夜セクションは 3.13 の行として扱う）
+  const [currentTarget, setCurrentTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const ids = ["departure", "day1", "night", "day2"];
+    const els = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (els.length === 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            setCurrentTarget(e.target.id === "night" ? "#day1" : `#${e.target.id}`);
+          }
+        });
+      },
+      { rootMargin: "-38% 0px -55% 0px" }
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // S13: スクロール誘導は最初のスクロールで消える
+  const [cueHidden, setCueHidden] = useState(false);
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > 48) {
+        setCueHidden(true);
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleTitleClick = () => {
     const now = Date.now();
@@ -127,7 +166,13 @@ export default function SectionIntro() {
           {FACTS.map((f) => (
             <div className="intro__fact" key={f.term}>
               <dt className="intro__fact-term">{f.term}</dt>
-              <dd className="intro__fact-value">{f.value}</dd>
+              <dd className="intro__fact-value">
+                {f.term === "出発" ? (
+                  <span className="marker-sweep">{f.value}</span>
+                ) : (
+                  f.value
+                )}
+              </dd>
             </div>
           ))}
         </dl>
@@ -136,8 +181,9 @@ export default function SectionIntro() {
           {OVERVIEW.map((o) => (
             <li key={o.date}>
               <a
-                className="intro__overview-item"
+                className={`intro__overview-item${currentTarget === o.target ? " is-current" : ""}`}
                 href={o.target}
+                aria-current={currentTarget === o.target ? "true" : undefined}
                 aria-label={`${o.date.replace(".", "月")}日 ${o.text}（セクションへ移動）`}
               >
                 <span className="intro__overview-date">
@@ -155,6 +201,11 @@ export default function SectionIntro() {
         </p>
 
         <OrnamentGem className="section-hero__ornament" />
+
+        <div className={`scroll-cue${cueHidden ? " is-hidden" : ""}`} aria-hidden="true">
+          <span className="scroll-cue__label">SCROLL</span>
+          <span className="scroll-cue__line" />
+        </div>
       </div>
     </section>
   );

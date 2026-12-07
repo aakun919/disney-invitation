@@ -6,6 +6,8 @@ interface SectionHeroProps {
   latinLabel?: string;
   parkName?: string;
   dateText?: string;
+  /** S01: 登場の方向（rise=上昇、left/right=横から） */
+  variant?: "rise" | "left" | "right";
 }
 
 const DEFAULT_LATIN_MAP: Record<string, string> = {
@@ -20,11 +22,13 @@ export default function SectionHero({
   latinLabel,
   parkName,
   dateText,
+  variant = "rise",
 }: SectionHeroProps) {
   const displayLatin = latinLabel || DEFAULT_LATIN_MAP[title] || "";
+  const variantClass = variant === "rise" ? "" : ` reveal--${variant}`;
 
   return (
-    <header className="section-hero">
+    <header className={`section-hero reveal${variantClass}`}>
       <div className="section-hero__inner container">
         {displayLatin && (
           <div className="section-hero__latin-wrap">

@@ -14,6 +14,7 @@ import SectionEntrance from "./SectionEntrance";
 import SectionIntro from "./SectionIntro";
 import SectionNight from "./SectionNight";
 import SectionPacking from "./SectionPacking";
+import BackToTop from "./BackToTop";
 import SparkleLayer from "./SparkleLayer";
 import Timeline from "./Timeline";
 import StarField from "./StarField";
@@ -116,6 +117,7 @@ export default function Preview() {
             parkName={DEPARTURE.parkName}
             latinLabel={DEPARTURE.parkLatin}
             dateText={DEPARTURE.dateText}
+            variant="left"
           />
           <Timeline items={DEPARTURE.items} dayLabel="出発の日" dateISO={DEPARTURE.dateISO} favoritesOnly={favoritesOnly} />
         </section>
@@ -128,6 +130,7 @@ export default function Preview() {
             parkName={DAY1.parkName}
             latinLabel={DAY1.parkLatin}
             dateText={DAY1.dateText}
+            variant="right"
           />
           <Timeline items={DAY1.items} dayLabel="1日目" dateISO={DAY1.dateISO} favoritesOnly={favoritesOnly} />
         </section>
@@ -146,6 +149,7 @@ export default function Preview() {
             parkName={DAY2.parkName}
             latinLabel={DAY2.parkLatin}
             dateText={DAY2.dateText}
+            variant="left"
           />
           <Timeline items={DAY2.items} dayLabel="2日目" dateISO={DAY2.dateISO} favoritesOnly={favoritesOnly} />
         </section>
@@ -176,6 +180,9 @@ export default function Preview() {
         <p className="print-source__url">{printUrl}</p>
         <p className="print-source__qr">QRコードは配布時にここへ掲載</p>
       </div>
+
+      {/* S12: トップへ戻るボタン */}
+      <BackToTop />
 
       {/* 上質なブックレットフッター */}
       <footer className="preview__footer">
