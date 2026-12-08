@@ -17,16 +17,19 @@ async function reachPreview(page, { width, height }) {
     }
   });
 
-  const skip = page.getByRole("button", { name: "演出をスキップ" });
-  // 通常モードではスキップボタンが現れるまで待機してクリック。
-  // short mode（再訪・reduced-motion）ではボタンが出現しないため、
-  // クリックのタイムアウトをキャッチしてそのまま見出しを待つ
-  // （短縮モードでは自動的に本編へ遷移するため）。
+  // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
+  const gate = page.getByRole("button", { name: "招待状をひらく" });
   try {
-    await skip.click({ timeout: 8000 });
+    await gate.click({ timeout: 8000 });
   } catch {
-    /* short mode: skip button does not appear */
+    /* gate already passed */
   }
+  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  const enter = page.getByRole("button", { name: "旅のしおりへ" });
+  await Promise.race([
+    skip.click({ timeout: 4000 }).catch(() => {}),
+    enter.click({ timeout: 4000 }).catch(() => {}),
+  ]);
 
   await expect(page.getByRole("heading", { name: "1日目" }).first()).toBeVisible({
     timeout: 10000,
@@ -38,12 +41,19 @@ async function reachPreview(page, { width, height }) {
 async function reachPreviewAfterReload(page, { width, height }) {
   await page.setViewportSize({ width, height });
 
-  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
+  const gate = page.getByRole("button", { name: "招待状をひらく" });
   try {
-    await skip.click({ timeout: 8000 });
+    await gate.click({ timeout: 8000 });
   } catch {
-    /* short mode: skip button does not appear */
+    /* gate already passed */
   }
+  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  const enter = page.getByRole("button", { name: "旅のしおりへ" });
+  await Promise.race([
+    skip.click({ timeout: 4000 }).catch(() => {}),
+    enter.click({ timeout: 4000 }).catch(() => {}),
+  ]);
 
   await expect(page.getByRole("heading", { name: "1日目" }).first()).toBeVisible({
     timeout: 10000,
@@ -136,12 +146,19 @@ test("保存データが不正でもクラッシュしない（390px）", async 
   await page.goto(BASE);
 
   // オープニングをスキップしてプレビューへ（不正データは読み込み時にフォールバックされる）
-  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
+  const gate = page.getByRole("button", { name: "招待状をひらく" });
   try {
-    await skip.click({ timeout: 8000 });
+    await gate.click({ timeout: 8000 });
   } catch {
-    /* short mode: skip button does not appear */
+    /* gate already passed */
   }
+  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  const enter = page.getByRole("button", { name: "旅のしおりへ" });
+  await Promise.race([
+    skip.click({ timeout: 4000 }).catch(() => {}),
+    enter.click({ timeout: 4000 }).catch(() => {}),
+  ]);
   await expect(page.getByRole("heading", { name: "1日目" }).first()).toBeVisible({
     timeout: 10000,
   });
@@ -176,12 +193,19 @@ test("localStorage 書き込み失敗時でもクラッシュしない（390px�
   expect(writeCheck).not.toBe("success");
 
   // オープニングをスキップしてプレビューへ
-  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
+  const gate = page.getByRole("button", { name: "招待状をひらく" });
   try {
-    await skip.click({ timeout: 8000 });
+    await gate.click({ timeout: 8000 });
   } catch {
-    /* short mode: skip button does not appear */
+    /* gate already passed */
   }
+  const skip = page.getByRole("button", { name: "演出をスキップ" });
+  const enter = page.getByRole("button", { name: "旅のしおりへ" });
+  await Promise.race([
+    skip.click({ timeout: 4000 }).catch(() => {}),
+    enter.click({ timeout: 4000 }).catch(() => {}),
+  ]);
   await expect(page.getByRole("heading", { name: "1日目" }).first()).toBeVisible({
     timeout: 10000,
   });

@@ -200,6 +200,7 @@
   box-shadow: 0 0 6px rgba(201, 169, 106, 0.55);
   transform: scaleY(var(--tl-progress, 0));
   transform-origin: 50% 0;
+  transition: transform 200ms ease-out;
   z-index: 1;
 }
 

@@ -1015,7 +1015,7 @@ a.intro__overview-item:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .section-hero::before,
   .intro::before {
-    animation: ken-burns-glow 28s ease-in-out infinite alternate;
+    animation: ken-burns-glow 40s ease-in-out infinite alternate;
   }
 }
 @keyframes ken-burns-glow {
@@ -1154,7 +1154,7 @@ a.intro__overview-item.is-current .intro__overview-text {
   background-repeat: no-repeat;
   background-position: 0 84%;
   background-size: 0% 36%;
-  transition: background-size 900ms var(--ease-out) 550ms;
+  transition: background-size 1400ms var(--ease-out) 700ms;
 }
 
 .intro.is-visible .marker-sweep {
@@ -1203,7 +1203,7 @@ a.intro__overview-item.is-current .intro__overview-text {
   width: 1px;
   height: 12px;
   background: var(--gold-bright);
-  animation: scroll-cue-drop 2.2s ease-in-out infinite;
+  animation: scroll-cue-drop 3.2s ease-in-out infinite;
 }
 
 @keyframes scroll-cue-drop {
@@ -1259,7 +1259,7 @@ a.intro__overview-item.is-current .intro__overview-text {
 /* S14: 夕暮れのアーチは中央に来たら色づく */
 .entrance__media {
   filter: grayscale(0.85) brightness(0.92);
-  transition: filter 1400ms ease;
+  transition: filter 2200ms ease;
 }
 
 .entrance__frame.is-colorized .entrance__media {

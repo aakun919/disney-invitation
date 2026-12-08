@@ -298,3 +298,68 @@
     max-width: 38em;
   }
 }
+
+/* ------------------------------------------------------------
+   開封前（sealed）: タップを静かに誘う
+   ------------------------------------------------------------ */
+.opening__stage--sealed {
+  cursor: pointer;
+}
+
+/* 封筒がゆったり浮かぶ */
+.opening__stage--sealed .opening__envelope {
+  animation: envelope-float 7s ease-in-out infinite alternate;
+}
+
+@keyframes envelope-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* 封蝋から広がる淡い波紋 */
+.opening__stage--sealed .opening__seal::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 213, 168, 0.55);
+  animation: seal-pulse 3.2s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes seal-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.opening__hint {
+  margin-top: var(--space-3);
+  font-size: var(--fs-300);
+  letter-spacing: 0.12em;
+  color: var(--ivory-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening__stage--sealed .opening__envelope {
+    animation: none;
+  }
+
+  .opening__stage--sealed .opening__seal::after {
+    animation: none;
+    opacity: 0;
+  }
+}

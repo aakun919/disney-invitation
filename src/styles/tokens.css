@@ -74,9 +74,9 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 180ms;
   --dur: 420ms;
-  --dur-slow: 900ms;
+  --dur-slow: 1300ms;
 
-  --reveal-distance: 24px;
+  --reveal-distance: 30px;
 
   /* ---- Z-index ---- */
   --z-bg: 0;

@@ -9,6 +9,7 @@ export const INTRO = {
   lead:
     "この画面はデザイン基盤の確認用です。文字・余白・細い線で静かな高級感を組み立てています。",
   buttonLabel: "招待状をひらく",
+  enterLabel: "旅のしおりへ",
   skipLabel: "演出をスキップ",
 } as const;
 
