@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import StarField from "./StarField";
 import { INTRO } from "../constants/intro";
+import { playOpeningSound } from "../lib/openingSound";
 
 interface OpeningProps {
   onOpen: () => void;
@@ -90,9 +91,26 @@ export default function Opening({ onOpen }: OpeningProps) {
     onOpen();
   }, [clearTimers, onOpen, saveOpeningDone]);
 
+  // 封蝋が割れる瞬間に散る光の粒（決定的な配置で毎回同じ見え方にする）
+  const burstParticles = useMemo(
+    () =>
+      Array.from({ length: 16 }, (_, i) => {
+        const angle = (i / 16) * Math.PI * 2 + (i % 3) * 0.22;
+        const dist = 46 + ((i * 37) % 44);
+        return {
+          dx: `${Math.round(Math.cos(angle) * dist)}px`,
+          dy: `${Math.round(Math.sin(angle) * dist * 0.72 - 14)}px`,
+          delay: `${(i % 5) * 36}ms`,
+          size: 4 + (i % 3),
+        };
+      }),
+    [],
+  );
+
   // 開封開始: タップで初めて演出が動き出す
   const startOpening = useCallback(() => {
     if (phase !== "sealed") return;
+    playOpeningSound();
     if (isShortMode) {
       proceed();
       return;
@@ -194,6 +212,27 @@ export default function Opening({ onOpen }: OpeningProps) {
                   <span className="opening__seal-initial">D</span>
                 </div>
               </div>
+
+              {/* 封蝋が割れる瞬間の光の粒 */}
+              {isFlapOpen && !reducedMotion && (
+                <div className="opening__burst" aria-hidden="true">
+                  {burstParticles.map((p, i) => (
+                    <span
+                      key={i}
+                      className="opening__burst-particle"
+                      style={
+                        {
+                          "--dx": p.dx,
+                          "--dy": p.dy,
+                          animationDelay: p.delay,
+                          width: p.size,
+                          height: p.size,
+                        } as React.CSSProperties
+                      }
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

@@ -328,3 +328,11 @@ EXダイナミックパックの予約確定内容を反映した（パーク内
 - 開封前の誘い: 封筒の浮遊（7秒周期）と封蝋の波紋（reduced-motion では無効）
 - 本編への入口ボタンは「旅のしおりへ」に改称（`INTRO.enterLabel`）
 - 検証: build / lint / check:content / check:secrets PASS、E2E 39/39 PASS（opening.spec を新フローに全面更新）
+
+## 19. 2026-12-08 おすすめ3点＋開封音
+
+- 封蝋バースト: 開封の瞬間に封蝋の位置から金色の光の粒16個が散る（`opening__burst`、950ms、reduced-motion では無効）
+- 金箔シマー: イントロタイトル「ふたりの旅のしおり」に光の帯が一度だけ走る（`.gold-text--shimmer`、2.6秒、1回）
+- 読了プログレス: 画面上部に金の髪線（`ReadingProgress`、scaleX、印刷では非表示）
+- 開封音: WebAudio合成（紙のこすれる音＋E6/B6の小さな鐘、音量控えめ、ファイル不要）。タップ時に再生、失敗しても演出は続く
+- 検証: build / lint / check:content / check:secrets PASS、E2E 42/42 PASS

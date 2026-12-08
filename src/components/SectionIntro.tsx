@@ -140,7 +140,7 @@ export default function SectionIntro() {
         </div>
 
         <h2
-          className="intro__title font-display gold-text"
+          className="intro__title font-display gold-text gold-text--shimmer"
           ref={titleRef}
           onClick={handleTitleClick}
         >

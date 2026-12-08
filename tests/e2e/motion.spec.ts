@@ -175,3 +175,29 @@ test("reduced-motion: 線は全長で静止し、映像は最初からカラー�
   });
   expect(filter).toBe("none");
 });
+
+test("読了プログレス: 上部の金の線が読み進めで伸びる（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const bar = page.locator(".reading-progress__bar");
+  await expect(bar).toHaveCount(1);
+  const scaleOf = async () =>
+    bar.evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return m.a;
+    });
+  expect(await scaleOf()).toBeLessThan(0.05);
+
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  await page.waitForTimeout(500);
+  expect(await scaleOf()).toBeGreaterThan(0.8);
+});
+
+test("タイトルに金箔シマーが付く（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const title = page.locator(".intro__title");
+  await expect(title).toHaveClass(/gold-text--shimmer/);
+  const anim = await title.evaluate((el) => getComputedStyle(el).animationName);
+  expect(anim).toContain("gold-shimmer");
+});

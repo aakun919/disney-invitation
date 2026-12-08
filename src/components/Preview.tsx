@@ -15,6 +15,7 @@ import SectionIntro from "./SectionIntro";
 import SectionNight from "./SectionNight";
 import SectionPacking from "./SectionPacking";
 import BackToTop from "./BackToTop";
+import ReadingProgress from "./ReadingProgress";
 import SparkleLayer from "./SparkleLayer";
 import Timeline from "./Timeline";
 import StarField from "./StarField";
@@ -91,6 +92,7 @@ export default function Preview() {
     <div className="layer-content preview-page" data-daypart={dayPart}>
       <StarField dayPart={dayPart} />
       <SparkleLayer />
+      <ReadingProgress />
 
       <main className="container preview-main">
         {/* 旅行全体のイントロダクション */}

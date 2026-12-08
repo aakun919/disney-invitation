@@ -169,3 +169,11 @@ test.describe("スクリーンショット", () => {
     await page.screenshot({ path: "screenshots/e2e-desktop-after-open.png" });
   });
 });
+
+test("開封の瞬間に封蝋から光の粒が散る", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE);
+
+  await page.getByRole("button", { name: "招待状をひらく" }).click();
+  await expect(page.locator(".opening__burst-particle")).toHaveCount(16, { timeout: 3000 });
+});
