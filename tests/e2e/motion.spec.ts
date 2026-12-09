@@ -217,15 +217,22 @@ test("雲マスク: アトラクションは直前まで？？？で隠れる（
   await expect(page.getByText("入園・パーク内を楽しむ")).toHaveCount(0);
 });
 
-test("雲マスク: 当日の開始30分前から雲が晴れる（390px）", async ({ page }) => {
+test("雲マスク: 当日の開始3時間前から雲が晴れる（390px）", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // 2027-03-13 09:35 JST: 1日目の10:00開始アトラクションは公開済み、2日目はまだ雲の中
-  await page.clock.install({ time: new Date("2027-03-13T09:35:00+09:00") });
+  // 2027-03-13 06:30 JST: 1日目の10:00開始アトラクションはまだ雲の中（公開は07:00）
+  await page.clock.install({ time: new Date("2027-03-13T06:30:00+09:00") });
   await page.goto(BASE);
   await page.getByRole("button", { name: "招待状をひらく" }).click();
   await page.getByRole("button", { name: "演出をスキップ" }).click({ timeout: 5000 }).catch(() => {});
 
   const day1 = page.locator("#day1");
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(1);
+
+  // 07:30（開始3時間前を過ぎた）: 1日目は公開、2日目はまだ雲の中
+  await page.clock.setFixedTime(new Date("2027-03-13T07:30:00+09:00"));
+  await page.reload();
+  await page.getByRole("button", { name: "招待状をひらく" }).click();
+  await page.getByRole("button", { name: "旅のしおりへ" }).click({ timeout: 5000 }).catch(() => {});
   await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
     timeout: 10000,
   });

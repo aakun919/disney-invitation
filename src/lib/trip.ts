@@ -65,12 +65,12 @@ export function parseTimeToMinutes(time: string): number | null {
 
 /* ---- アトラクションの直前公開（雲マスク） ---- */
 
-/** 開始の何分前に雲が晴れるか */
-export const REVEAL_LEAD_MINUTES = 30;
+/** 開始の何分前に雲が晴れるか（3時間） */
+export const REVEAL_LEAD_MINUTES = 180;
 
 /**
  * その予定が見える状態かどうか。
- * 当日までは隠し、当日は開始30分前から見える。過ぎた日は思い出として全部見える。
+ * 当日までは隠し、当日は開始3時間前から見える。過ぎた日は思い出として全部見える。
  */
 export function isItemRevealed(
   dateISO: string | undefined,
