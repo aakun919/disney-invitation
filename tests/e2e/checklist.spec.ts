@@ -6,7 +6,7 @@ const JS_ERRORS: string[] = [];
 /** オープニングをスキップしてプレビュー画面に到達する */
 async function reachPreview(page, { width, height }) {
   await page.setViewportSize({ width, height });
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
 
   // short mode（再訪・reduced-motion）にならないよう、セッションをクリアする
   await page.evaluate(() => {
@@ -143,7 +143,7 @@ test("保存データが不正でもクラッシュしない（390px）", async 
     }
   });
 
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
 
   // オープニングをスキップしてプレビューへ（不正データは読み込み時にフォールバックされる）
   // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
@@ -179,7 +179,7 @@ test("localStorage 書き込み失敗時でもクラッシュしない（390px�
     };
   });
 
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
 
   // localStorage の setItem が実際に失敗することを確認する
   const writeCheck = await page.evaluate(() => {

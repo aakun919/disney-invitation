@@ -529,3 +529,87 @@
     margin: 0 auto;
   }
 }
+
+/* ============================================================
+   アトラクションの雲マスク（直前公開）
+   ============================================================ */
+.timeline__body {
+  position: relative;
+}
+
+.timeline__title--masked {
+  letter-spacing: 0.35em;
+  color: var(--gold-bright);
+}
+
+.timeline__masked-note {
+  margin: 2px 0 0;
+  font-size: var(--fs-300);
+  letter-spacing: 0.14em;
+  color: var(--ivory-faint);
+}
+
+.timeline__cloud {
+  position: absolute;
+  inset: -6px -10px;
+  border-radius: 14px;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(240, 244, 255, 0.10), rgba(240, 244, 255, 0.04));
+  backdrop-filter: blur(1.5px);
+}
+
+.timeline__cloud-blob {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(244, 247, 255, 0.5) 0%, rgba(244, 247, 255, 0) 70%);
+  filter: blur(6px);
+}
+
+.timeline__cloud-blob--a {
+  width: 72%;
+  height: 120%;
+  left: -14%;
+  top: -30%;
+  animation: cloud-drift-a 11s ease-in-out infinite alternate;
+}
+
+.timeline__cloud-blob--b {
+  width: 64%;
+  height: 110%;
+  right: -16%;
+  top: -12%;
+  animation: cloud-drift-b 14s ease-in-out infinite alternate;
+}
+
+.timeline__cloud-blob--c {
+  width: 52%;
+  height: 90%;
+  left: 26%;
+  bottom: -46%;
+  animation: cloud-drift-a 17s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes cloud-drift-a {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(18px);
+  }
+}
+
+@keyframes cloud-drift-b {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-22px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline__cloud-blob {
+    animation: none;
+  }
+}

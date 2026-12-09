@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ScheduleItem } from "../types";
 import { CATEGORY_LABEL } from "../data/categories";
-import { jstNowMinutes, jstToday, parseTimeToMinutes } from "../lib/trip";
+import { isItemRevealed, jstNowMinutes, jstToday, parseTimeToMinutes } from "../lib/trip";
 import { useStoredFlags } from "../hooks/useStoredFlags";
 import CheckItem from "./CheckItem";
 import FavoriteButton from "./FavoriteButton";
@@ -44,6 +44,19 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
 
   const isToday = dateISO !== undefined && dateISO === jstToday();
   const [nowMin, setNowMin] = useState<number>(() => jstNowMinutes());
+
+  // アトラクションは直前まで雲で隠す。?unmask=1 は確認用の全公開スイッチ
+  const unmask = useMemo(() => {
+    try {
+      return new URLSearchParams(window.location.search).get("unmask") === "1";
+    } catch {
+      return false;
+    }
+  }, []);
+  const isMasked = (item: ScheduleItem): boolean =>
+    item.category === "attraction" &&
+    !unmask &&
+    !isItemRevealed(dateISO, item.time, jstToday(), nowMin);
 
   useEffect(() => {
     if (!isToday) return;
@@ -115,7 +128,7 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
     <section className="timeline" aria-label={dayLabel ?? undefined} ref={sectionRef}>
       <h2 className="timeline__day-label">{dayLabel}</h2>
       {visibleItems.map((item, i) => (
-        <TimelineCard key={item.id} item={item} nowState={stateOf(i)} />
+        <TimelineCard key={item.id} item={item} nowState={stateOf(i)} masked={isMasked(item)} />
       ))}
       {favoritesOnly && visibleItems.length === 0 && (
         <p className="timeline__empty">この日のお気に入りは、まだありません。</p>
@@ -127,9 +140,11 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
 function TimelineCard({
   item,
   nowState,
+  masked,
 }: {
   item: ScheduleItem;
   nowState: NowState | null;
+  masked: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasDescription = item.description.trim().length > 0;
@@ -140,6 +155,7 @@ function TimelineCard({
     "reveal--flip",
     nowState === "now" ? "timeline__item--now" : "",
     nowState === "past" ? "timeline__item--past" : "",
+    masked ? "timeline__item--masked" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -154,9 +170,18 @@ function TimelineCard({
         {item.endTime ? ` – ${item.endTime}` : ""}
       </time>
       <div className="timeline__body">
-        <h4 className="timeline__title">{item.title}</h4>
-        {item.location && <p className="timeline__location">{item.location}</p>}
-        {hasDescription && (
+        {masked ? (
+          <>
+            <h4 className="timeline__title timeline__title--masked">？？？</h4>
+            <p className="timeline__masked-note">当日のお楽しみ</p>
+          </>
+        ) : (
+          <>
+            <h4 className="timeline__title">{item.title}</h4>
+            {item.location && <p className="timeline__location">{item.location}</p>}
+          </>
+        )}
+        {!masked && hasDescription && (
           <>
             <div
               className={`timeline__desc-wrap${expanded ? " is-open" : ""}`}
@@ -190,10 +215,19 @@ function TimelineCard({
           )}
           {nowState === "now" && <span className="chip chip--now">ただいま</span>}
         </div>
-        <div className="timeline__actions">
-          <CheckItem item={item} />
-          <FavoriteButton id={item.id} label={item.title} />
-        </div>
+        {!masked && (
+          <div className="timeline__actions">
+            <CheckItem item={item} />
+            <FavoriteButton id={item.id} label={item.title} />
+          </div>
+        )}
+        {masked && (
+          <div className="timeline__cloud" aria-hidden="true">
+            <span className="timeline__cloud-blob timeline__cloud-blob--a" />
+            <span className="timeline__cloud-blob timeline__cloud-blob--b" />
+            <span className="timeline__cloud-blob timeline__cloud-blob--c" />
+          </div>
+        )}
       </div>
     </article>
   );

@@ -63,6 +63,29 @@ export function parseTimeToMinutes(time: string): number | null {
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
+/* ---- アトラクションの直前公開（雲マスク） ---- */
+
+/** 開始の何分前に雲が晴れるか */
+export const REVEAL_LEAD_MINUTES = 30;
+
+/**
+ * その予定が見える状態かどうか。
+ * 当日までは隠し、当日は開始30分前から見える。過ぎた日は思い出として全部見える。
+ */
+export function isItemRevealed(
+  dateISO: string | undefined,
+  time: string,
+  today: string = jstToday(),
+  nowMin: number = jstNowMinutes(),
+): boolean {
+  if (!dateISO) return true;
+  if (today > dateISO) return true;
+  if (today < dateISO) return false;
+  const start = parseTimeToMinutes(time);
+  if (start === null) return true;
+  return nowMin >= start - REVEAL_LEAD_MINUTES;
+}
+
 /* ---- D3: 時間帯で変わる空気（2026-11-25 追加） ---- */
 
 export type DayPart = "morning" | "daytime" | "evening" | "night";

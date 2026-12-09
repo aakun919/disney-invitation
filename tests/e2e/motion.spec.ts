@@ -21,7 +21,7 @@ test.afterEach(() => {
 /** オープニングをスキップしてプレビュー画面に到達する */
 async function reachPreview(page, { width, height }) {
   await page.setViewportSize({ width, height });
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
   // 開封ゲート: 「招待状をひらく」を押してから、スキップ（通常）か本編入口（reduced-motion）を押す
   const gate = page.getByRole("button", { name: "招待状をひらく" });
   try {
@@ -200,4 +200,35 @@ test("タイトルに金箔シマーが付く（390px）", async ({ page }) => {
   await expect(title).toHaveClass(/gold-text--shimmer/);
   const anim = await title.evaluate((el) => getComputedStyle(el).animationName);
   expect(anim).toContain("gold-shimmer");
+});
+
+test("雲マスク: アトラクションは直前まで？？？で隠れる（390px）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE);
+  await page.getByRole("button", { name: "招待状をひらく" }).click();
+  await page.getByRole("button", { name: "演出をスキップ" }).click({ timeout: 5000 }).catch(() => {});
+
+  // 旅行前（現在は2026年）なのでアトラクションは雲の中
+  const masked = page.locator(".timeline__item--masked");
+  await expect(masked.first()).toBeVisible({ timeout: 10000 });
+  await expect(masked.first().locator(".timeline__title--masked")).toHaveText("？？？");
+  await expect(masked.first().locator(".timeline__cloud")).toHaveCount(1);
+  // 本当のタイトルは見えない
+  await expect(page.getByText("入園・パーク内を楽しむ")).toHaveCount(0);
+});
+
+test("雲マスク: 当日の開始30分前から雲が晴れる（390px）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // 2027-03-13 09:35 JST: 1日目の10:00開始アトラクションは公開済み、2日目はまだ雲の中
+  await page.clock.install({ time: new Date("2027-03-13T09:35:00+09:00") });
+  await page.goto(BASE);
+  await page.getByRole("button", { name: "招待状をひらく" }).click();
+  await page.getByRole("button", { name: "演出をスキップ" }).click({ timeout: 5000 }).catch(() => {});
+
+  const day1 = page.locator("#day1");
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(0);
+  await expect(page.locator("#day2 .timeline__item--masked")).toHaveCount(1);
 });

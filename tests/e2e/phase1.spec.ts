@@ -21,7 +21,7 @@ test.afterEach(() => {
 /** オープニングをスキップしてプレビュー画面に到達する */
 async function reachPreview(page, { width, height }) {
   await page.setViewportSize({ width, height });
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
   await page.evaluate(() => {
     try {
       window.sessionStorage.clear();
@@ -127,7 +127,7 @@ test("D3: 朝（7時台）は data-daypart が morning になり朝の挨拶が�
 });
 
 test("D5: manifest がリンクされ、内容と sw.js が取得できる", async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?unmask=1`);
 
   const href = await page.locator('link[rel="manifest"]').getAttribute("href");
   expect(href).toBe("/manifest.webmanifest");
