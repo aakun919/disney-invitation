@@ -79,10 +79,15 @@ test.afterEach(() => {
 async function revealPreviewClouds(page) {
   const masked = page.locator(".timeline__item--masked");
   for (let i = 0; i < 10 && (await masked.count()) > 0; i++) {
-    await masked.first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(900);
+    // scrollIntoViewIfNeeded は要素の安定待ちの間に解除が始まると
+    // --masked が消えて待ち続けてしまうため、即時スクロールを使う
+    await masked
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior }))
+      .catch(() => {});
+    await page.waitForTimeout(1600);
   }
-  await expect(masked).toHaveCount(0, { timeout: 10000 });
+  await expect(masked).toHaveCount(0, { timeout: 15000 });
 }
 
 test("タイムラインがサンプルデータを表示する（390px）", async ({ page }) => {

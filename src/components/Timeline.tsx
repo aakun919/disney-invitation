@@ -145,7 +145,7 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
   );
 }
 
-/** 雲マスク解除の状態。revealing は雲が800msかけて晴れる途中 */
+/** 雲マスク解除の状態。revealing は空が明るくなり雲が消えゆく約1400msの途中 */
 type RevealPhase = "masked" | "revealing" | "revealed";
 
 function prefersReducedMotion(): boolean {
@@ -193,7 +193,7 @@ function TimelineCard({
       return;
     }
     setPhase("revealing");
-    timersRef.current.push(window.setTimeout(() => setPhase("revealed"), 800));
+    timersRef.current.push(window.setTimeout(() => setPhase("revealed"), 1400));
   };
 
   // プレビュー専用: 雲に戻して解除演出をもう一度再生する

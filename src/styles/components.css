@@ -611,10 +611,28 @@
   pointer-events: none;
   background: linear-gradient(180deg, rgba(240, 244, 255, 0.20), rgba(240, 244, 255, 0.10));
   backdrop-filter: blur(2px);
-  /* 解除演出: 雲全体が薄れながらわずかに広がる（漂いは内側の blob 側で継続） */
+  /* 解除演出（約1400ms）: まず空が明るくなり（::before の光が広がる）、
+     雲の塊が分かれながら時間差で薄れ、最後に全体が消える。全体の
+     フェードは明るくなってから始まるよう650ms遅らせる */
   transition:
-    opacity 800ms var(--ease-out),
-    transform 800ms var(--ease-out);
+    opacity 750ms var(--ease-out) 650ms,
+    transform 1400ms var(--ease-out);
+}
+
+/* 空の明るさ: 上部から広がる朝の光。晴れ始めに現れて膨らみながら
+   空を明るくし、全体のフェードと一緒に消える */
+.timeline__cloud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(130% 95% at 50% -10%, rgba(255, 243, 210, 0.9) 0%, rgba(255, 243, 210, 0.35) 42%, rgba(255, 243, 210, 0) 68%),
+    linear-gradient(180deg, rgba(240, 244, 255, 0.3), rgba(240, 244, 255, 0.05) 70%);
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity 750ms var(--ease-out),
+    scale 1200ms var(--ease-out);
 }
 
 .timeline__cloud--revealing {
@@ -622,7 +640,12 @@
   transform: scale(1.06);
 }
 
-/* 雲が晴れる間の中身の登場: タイトル220ms、説明まわり340ms遅れ */
+.timeline__cloud--revealing::before {
+  opacity: 1;
+  scale: 1.05;
+}
+
+/* 雲が晴れる間の中身の登場: 空が明るくなってからタイトル600ms、説明まわり800ms遅れ */
 @keyframes timeline-reveal-enter {
   from {
     opacity: 0;
@@ -639,11 +662,11 @@
 }
 
 .timeline__reveal-enter--title {
-  animation-delay: 220ms;
+  animation-delay: 600ms;
 }
 
 .timeline__reveal-enter--desc {
-  animation-delay: 340ms;
+  animation-delay: 800ms;
 }
 
 .timeline__cloud-blob {
@@ -651,6 +674,34 @@
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(244, 247, 255, 0.62) 0%, rgba(244, 247, 255, 0) 70%);
   filter: blur(6px);
+  /* 晴れる時は塊ごとに分かれながら薄れる。漂いの transform アニメーションと
+     競合しないよう、移動と縮小は個別プロパティ（translate / scale）で持つ */
+  translate: 0 0;
+  scale: 1;
+  transition:
+    opacity 1100ms var(--ease-out),
+    translate 1300ms var(--ease-out),
+    scale 1300ms var(--ease-out);
+}
+
+.timeline__cloud--revealing .timeline__cloud-blob--a {
+  opacity: 0;
+  translate: -16% -8%;
+  scale: 0.82;
+}
+
+.timeline__cloud--revealing .timeline__cloud-blob--b {
+  opacity: 0;
+  translate: 16% -5%;
+  scale: 0.85;
+  transition-delay: 200ms;
+}
+
+.timeline__cloud--revealing .timeline__cloud-blob--c {
+  opacity: 0;
+  translate: 0 16%;
+  scale: 0.8;
+  transition-delay: 400ms;
 }
 
 .timeline__cloud-blob--a {
