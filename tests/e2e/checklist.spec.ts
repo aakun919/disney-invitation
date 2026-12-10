@@ -75,8 +75,19 @@ test.afterEach(() => {
   JS_ERRORS.length = 0;
 });
 
+/** ?unmask=1 プレビューで雲の中のカードを画面内に入れ、解除演出の完了を待つ */
+async function revealPreviewClouds(page) {
+  const masked = page.locator(".timeline__item--masked");
+  for (let i = 0; i < 10 && (await masked.count()) > 0; i++) {
+    await masked.first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+  }
+  await expect(masked).toHaveCount(0, { timeout: 10000 });
+}
+
 test("タイムラインがサンプルデータを表示する（390px）", async ({ page }) => {
   await reachPreview(page, { width: 390, height: 844 });
+  await revealPreviewClouds(page);
 
   await expect(page.getByRole("heading", { name: "出発・集合" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "入園・パーク内を楽しむ" }).first()).toBeVisible();

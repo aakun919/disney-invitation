@@ -588,6 +588,39 @@
   pointer-events: none;
   background: linear-gradient(180deg, rgba(240, 244, 255, 0.10), rgba(240, 244, 255, 0.04));
   backdrop-filter: blur(1.5px);
+  /* 解除演出: 雲全体が薄れながらわずかに広がる（漂いは内側の blob 側で継続） */
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+}
+
+.timeline__cloud--revealing {
+  opacity: 0;
+  transform: scale(1.04);
+}
+
+/* 雲が晴れる間の中身の登場: タイトル150ms、説明まわり250ms遅れ */
+@keyframes timeline-reveal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.timeline__reveal-enter {
+  animation: timeline-reveal-enter 500ms var(--ease-out) both;
+}
+
+.timeline__reveal-enter--title {
+  animation-delay: 150ms;
+}
+
+.timeline__reveal-enter--desc {
+  animation-delay: 250ms;
 }
 
 .timeline__cloud-blob {

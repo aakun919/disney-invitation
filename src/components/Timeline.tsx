@@ -45,7 +45,8 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
   const isToday = dateISO !== undefined && dateISO === jstToday();
   const [nowMin, setNowMin] = useState<number>(() => jstNowMinutes());
 
-  // アトラクションは直前まで雲で隠す。?unmask=1 は確認用の全公開スイッチ
+  // アトラクションは直前まで雲で隠す。?unmask=1 は確認用のプレビュー:
+  // 雲で隠れた状態から始め、画面内に入った時点で本番と同じ解除演出を再生する
   const unmask = useMemo(() => {
     try {
       return new URLSearchParams(window.location.search).get("unmask") === "1";
@@ -53,14 +54,14 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
       return false;
     }
   }, []);
-  const isMasked = (item: ScheduleItem): boolean =>
+  const isTimeMasked = (item: ScheduleItem): boolean =>
     item.category === "attraction" &&
-    !unmask &&
     !isItemRevealed(dateISO, item.time, jstToday(), nowMin);
 
   useEffect(() => {
     if (!isToday) return;
-    const t = window.setInterval(() => setNowMin(jstNowMinutes()), 60_000);
+    // 雲マスク解除（開始3時間前）の遅れを最大20秒に抑える
+    const t = window.setInterval(() => setNowMin(jstNowMinutes()), 20_000);
     return () => window.clearInterval(t);
   }, [isToday]);
 
@@ -133,7 +134,8 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
           item={item}
           index={i}
           nowState={stateOf(i)}
-          masked={isMasked(item)}
+          timeMasked={isTimeMasked(item)}
+          preview={unmask}
         />
       ))}
       {favoritesOnly && visibleItems.length === 0 && (
@@ -143,19 +145,83 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
   );
 }
 
+/** 雲マスク解除の状態。revealing は雲が600msかけて晴れる途中 */
+type RevealPhase = "masked" | "revealing" | "revealed";
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 function TimelineCard({
   item,
   index,
   nowState,
-  masked,
+  timeMasked,
+  preview,
 }: {
   item: ScheduleItem;
   index: number;
   nowState: NowState | null;
-  masked: boolean;
+  /** 時刻条件で雲の中にあるか（開始3時間前まで） */
+  timeMasked: boolean;
+  /** ?unmask=1 確認プレビュー: 雲から始めて画面内到達で解除演出を再生する */
+  preview: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasDescription = item.description.trim().length > 0;
+
+  // 初期表示で既に公開済みのものは演出なしで静止。雲の中のものは masked から始まる
+  const [phase, setPhase] = useState<RevealPhase>(() => (timeMasked ? "masked" : "revealed"));
+  const cardRef = useRef<HTMLElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const mountTimeRef = useRef(performance.now());
+
+  const clearTimers = () => {
+    timersRef.current.forEach((t) => window.clearTimeout(t));
+    timersRef.current = [];
+  };
+
+  // 雲を晴らす。reduced-motion では途中状態を挟まず即時に公開する
+  const startReveal = () => {
+    if (prefersReducedMotion()) {
+      setPhase("revealed");
+      return;
+    }
+    setPhase("revealing");
+    timersRef.current.push(window.setTimeout(() => setPhase("revealed"), 600));
+  };
+
+  // 本番: セッション中に開始3時間前を迎えたら解除演出を再生する
+  useEffect(() => {
+    if (!preview && !timeMasked && phase === "masked") startReveal();
+    // startReveal は phase の現在値で分岐するため依存は timeMasked の変化で足りる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeMasked, preview]);
+
+  // プレビュー: 画面内に入ったら解除演出を再生する（表示直後から見えているものは800ms置く）
+  useEffect(() => {
+    if (!preview || phase !== "masked") return;
+    const el = cardRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        const delay = performance.now() - mountTimeRef.current < 200 ? 800 : 0;
+        timersRef.current.push(window.setTimeout(startReveal, delay));
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [preview, phase]);
+
+  useEffect(() => clearTimers, []);
+
+  const masked = phase === "masked";
+  const revealing = phase === "revealing";
+  const enterTitle = revealing ? " timeline__reveal-enter timeline__reveal-enter--title" : "";
+  const enterDesc = revealing ? " timeline__reveal-enter timeline__reveal-enter--desc" : "";
 
   const className = [
     "timeline__item",
@@ -171,6 +237,7 @@ function TimelineCard({
   return (
     <article
       className={className}
+      ref={cardRef}
       style={{ "--reveal-delay": `${(index % 3) * 80}ms` } as React.CSSProperties}
     >
       <time
@@ -188,14 +255,16 @@ function TimelineCard({
           </>
         ) : (
           <>
-            <h4 className="timeline__title">{item.title}</h4>
-            {item.location && <p className="timeline__location">{item.location}</p>}
+            <h4 className={`timeline__title${enterTitle}`}>{item.title}</h4>
+            {item.location && (
+              <p className={`timeline__location${enterTitle}`}>{item.location}</p>
+            )}
           </>
         )}
         {!masked && hasDescription && (
           <>
             <div
-              className={`timeline__desc-wrap${expanded ? " is-open" : ""}`}
+              className={`timeline__desc-wrap${expanded ? " is-open" : ""}${enterDesc}`}
               aria-hidden={!expanded}
             >
               <div className="timeline__desc-inner">
@@ -204,7 +273,7 @@ function TimelineCard({
             </div>
             <button
               type="button"
-              className="timeline__more"
+              className={`timeline__more${enterDesc}`}
               aria-expanded={expanded}
               onClick={() => setExpanded((v) => !v)}
             >
@@ -227,13 +296,16 @@ function TimelineCard({
           {nowState === "now" && <span className="chip chip--now">ただいま</span>}
         </div>
         {!masked && (
-          <div className="timeline__actions">
+          <div className={`timeline__actions${enterDesc}`}>
             <CheckItem item={item} />
             <FavoriteButton id={item.id} label={item.title} />
           </div>
         )}
-        {masked && (
-          <div className="timeline__cloud" aria-hidden="true">
+        {phase !== "revealed" && (
+          <div
+            className={`timeline__cloud${revealing ? " timeline__cloud--revealing" : ""}`}
+            aria-hidden="true"
+          >
             <span className="timeline__cloud-blob timeline__cloud-blob--a" />
             <span className="timeline__cloud-blob timeline__cloud-blob--b" />
             <span className="timeline__cloud-blob timeline__cloud-blob--c" />

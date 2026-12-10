@@ -239,3 +239,63 @@ test("雲マスク: 当日の開始3時間前から雲が晴れる（390px）", 
   await expect(day1.locator(".timeline__item--masked")).toHaveCount(0);
   await expect(page.locator("#day2 .timeline__item--masked")).toHaveCount(1);
 });
+
+test("雲マスク解除演出: ?unmask=1 プレビューで画面内に入ると雲が晴れる（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  // プレビューでも最初は雲の中（本番と同じ見た目から始まる）
+  const day1 = page.locator("#day1");
+  const masked = day1.locator(".timeline__item--masked");
+  await expect(masked).toHaveCount(1);
+  await expect(masked.locator(".timeline__cloud")).toHaveCount(1);
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toHaveCount(0);
+
+  // 画面内に入れると解除演出が再生され、雲が消えてタイトルが現れる
+  await masked.scrollIntoViewIfNeeded();
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(0);
+});
+
+test("雲マスク解除演出: reduced-motion では雲が残らず即時に公開される（390px）", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const day1 = page.locator("#day1");
+  const masked = day1.locator(".timeline__item--masked");
+  await expect(masked).toHaveCount(1);
+
+  await masked.scrollIntoViewIfNeeded();
+  // 演出の途中状態（--revealing）を挟まず、雲は消えてタイトルが見える
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
+  await expect(day1.locator(".timeline__cloud--revealing")).toHaveCount(0);
+});
+
+test("雲マスク解除演出: 当日に開始3時間前を迎えるとリロードなしで雲が晴れる（390px）", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // 2027-03-13 06:30 JST: 10:00開始アトラクションはまだ雲の中（公開は07:00）
+  await page.clock.install({ time: new Date("2027-03-13T06:30:00+09:00") });
+  await page.goto(BASE);
+  await page.getByRole("button", { name: "招待状をひらく" }).click();
+  await page.getByRole("button", { name: "演出をスキップ" }).click({ timeout: 5000 }).catch(() => {});
+
+  const day1 = page.locator("#day1");
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(1);
+
+  // 07:31 まで時計を進める（20秒間隔の再判定→解除演出600ms→公開）。
+  // runFor は rAF ループまで全部回してしまうため、タイマーを最大1回だけ発火させる fastForward を使う
+  await page.clock.fastForward(61 * 60 * 1000);
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 10000,
+  });
+  await page.clock.fastForward(1000);
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(0);
+  // 2日目はまだ雲の中
+  await expect(page.locator("#day2 .timeline__item--masked")).toHaveCount(1);
+});
