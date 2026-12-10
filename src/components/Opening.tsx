@@ -20,6 +20,7 @@ const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 export default function Opening({ onOpen }: OpeningProps) {
   const [phase, setPhase] = useState<OpeningPhase>("sealed");
   const [entered, setEntered] = useState(false);
+  const [anticipating, setAnticipating] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isShortMode, setIsShortMode] = useState(false);
 
@@ -119,7 +120,12 @@ export default function Opening({ onOpen }: OpeningProps) {
       setPhase("message");
       return;
     }
-    schedule(() => setPhase("flap"), 200);
+    // 予備動作: フラップが開く前に封筒がわずかに沈む（50ms開始・150ms）
+    schedule(() => setAnticipating(true), 50);
+    schedule(() => {
+      setAnticipating(false);
+      setPhase("flap");
+    }, 200);
     schedule(() => setPhase("letter"), 1450);
     schedule(() => setPhase("message"), 2700);
   }, [phase, isShortMode, reducedMotion, proceed, schedule]);
@@ -130,14 +136,18 @@ export default function Opening({ onOpen }: OpeningProps) {
   const isLetterOut = phase === "letter" || phase === "message";
   const showSkip = phase === "flap" || phase === "letter";
 
-  const fadeStyle = (visible: boolean, translateY = 14): React.CSSProperties => {
+  const fadeStyle = (
+    visible: boolean,
+    translateY = 14,
+    delayMs = 0,
+  ): React.CSSProperties => {
     if (reducedMotion) {
       return { opacity: visible ? 1 : 0, transform: "none", transition: "none" };
     }
     return {
       opacity: visible ? 1 : 0,
       transform: visible ? "translateY(0)" : `translateY(${translateY}px)`,
-      transition: `opacity 1100ms ${EASE}, transform 1100ms ${EASE}`,
+      transition: `opacity 1100ms ${EASE} ${delayMs}ms, transform 1100ms ${EASE} ${delayMs}ms`,
     };
   };
 
@@ -156,12 +166,21 @@ export default function Opening({ onOpen }: OpeningProps) {
         <div className="opening__content">
           {/* 封筒ステージ（封筒そのものもタップで開封できる） */}
           <div
-            className={`opening__stage${phase === "sealed" ? " opening__stage--sealed" : ""}`}
+            className={`opening__stage${phase === "sealed" ? " opening__stage--sealed" : ""}${anticipating ? " opening__stage--anticipating" : ""}`}
             aria-hidden="true"
-            style={fadeStyle(entered, 24)}
+            style={fadeStyle(entered, 24, 160)}
             onClick={startOpening}
           >
-            <div className="opening__envelope">
+            <div
+              className="opening__envelope"
+              style={{
+                transform: anticipating
+                  ? "translateY(2px) rotateX(-5deg)"
+                  : "translateY(0) rotateX(0deg)",
+                transformOrigin: "50% 100%",
+                transition: reducedMotion ? "none" : `transform 150ms ${EASE}`,
+              }}
+            >
               {/* 封筒の背景・背面 */}
               <div className="opening__envelope-back" />
 
@@ -239,26 +258,26 @@ export default function Opening({ onOpen }: OpeningProps) {
           {/* オーナメント */}
           <div
             className="ornament opening__ornament"
-            style={fadeStyle(entered, 8)}
+            style={fadeStyle(entered, 8, 0)}
             aria-hidden="true"
           >
             <span className="ornament__gem" />
           </div>
 
           {/* 英字ラベル */}
-          <p className="latin-label opening__label" style={fadeStyle(entered, 10)}>
+          <p className="latin-label opening__label" style={fadeStyle(entered, 10, 80)}>
             {INTRO.label}
           </p>
 
           {/* 日本語タイトル（開封後に現れる） */}
-          <h1 className="opening__title gold-text" style={fadeStyle(phase === "message", 12)}>
+          <h1 className="opening__title gold-text" style={fadeStyle(phase === "message", 12, 320)}>
             {INTRO.title}
           </h1>
 
           {/* 開封前: 招待状をひらく / 開封後: メッセージと本編への入口 */}
           <div className="opening__message-area" aria-live="polite">
             {phase === "sealed" && (
-              <div style={fadeStyle(entered, 16)}>
+              <div style={fadeStyle(entered, 16, 480)}>
                 <button
                   type="button"
                   className="btn btn--gold opening__cta"
@@ -271,7 +290,7 @@ export default function Opening({ onOpen }: OpeningProps) {
             )}
 
             {phase === "message" && (
-              <div style={fadeStyle(true, 16)}>
+              <div style={fadeStyle(true, 16, 480)}>
                 <p className="opening__lead">{INTRO.lead}</p>
                 <button
                   type="button"

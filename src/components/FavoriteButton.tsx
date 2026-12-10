@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocalStorageState } from "../hooks/useLocalStorageState";
 
 interface FavoriteButtonProps {
@@ -27,11 +28,17 @@ export default function FavoriteButton({ id, label }: FavoriteButtonProps) {
     }
   );
 
+  // 星のポップは切替の瞬間だけ再生する（初期表示では再生しない）
+  const [popKey, setPopKey] = useState(0);
+
   return (
     <button
       type="button"
       className={`favorite-button ${favorited ? "favorite-button--active" : ""}`}
-      onClick={() => setFavorite(!favorited)}
+      onClick={() => {
+        setFavorite(!favorited);
+        setPopKey((k) => k + 1);
+      }}
       aria-pressed={favorited}
       aria-label={
         label
@@ -41,7 +48,8 @@ export default function FavoriteButton({ id, label }: FavoriteButtonProps) {
       title={error ?? undefined}
     >
       <svg
-        className="favorite-button__star"
+        key={popKey}
+        className={`favorite-button__star${popKey > 0 ? " favorite-button__star--pop" : ""}`}
         viewBox="0 0 24 24"
         aria-hidden="true"
         fill={favorited ? "currentColor" : "none"}

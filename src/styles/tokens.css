@@ -72,11 +72,14 @@
 
   /* ---- Motion ---- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.3, 0, 1, 1); /* 退出専用（登場より速く加速して消える） */
   --dur-fast: 180ms;
-  --dur: 420ms;
-  --dur-slow: 1300ms;
+  --dur: 550ms;
+  --dur-reveal: var(--dur); /* カード・通常セクションの登場 */
+  --dur-hero: 800ms;   /* セクションヒーローの登場 */
+  --dur-slow: 1300ms;  /* 開幕の劇的演出（封筒・便箋）のみ */
 
-  --reveal-distance: 30px;
+  --reveal-distance: 20px;
 
   /* ---- Z-index ---- */
   --z-bg: 0;
@@ -97,5 +100,13 @@
     --fs-400: 1rem;    /* 16px 本文 */
     --fs-750: 2.125rem;
     --fs-900: 3.25rem; /* 52px ヒーロー */
+  }
+}
+
+/* モバイル: 登場は少し速く、移動は控えめに（タップ主体の画面向け） */
+@media (max-width: 768px) {
+  :root {
+    --dur-reveal: 440ms;
+    --reveal-distance: 20px;
   }
 }

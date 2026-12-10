@@ -597,7 +597,7 @@ a.intro__overview-item:focus-visible {
 @keyframes sparkle-phrase-in {
   0% { opacity: 0; transform: translateX(-50%) translateY(8px); }
   15% { opacity: 1; transform: translateX(-50%) translateY(0); }
-  80% { opacity: 1; }
+  89% { opacity: 1; }
   100% { opacity: 0; }
 }
 
@@ -664,14 +664,15 @@ a.intro__overview-item:focus-visible {
   font-weight: 600;
 }
 
-/* B2: 説明文の展開 */
+/* B2: 説明文の展開（開く400ms ease-out / 閉じる280ms ease-in の非対称） */
 .timeline__desc-wrap {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s ease;
+  transition: grid-template-rows 280ms var(--ease-in);
 }
 .timeline__desc-wrap.is-open {
   grid-template-rows: 1fr;
+  transition: grid-template-rows 400ms var(--ease-out);
 }
 .timeline__desc-inner {
   overflow: hidden;
@@ -690,8 +691,18 @@ a.intro__overview-item:focus-visible {
   color: var(--gold);
   cursor: pointer;
 }
+.timeline__more {
+  transition:
+    transform 120ms var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
 .timeline__more:hover {
   color: var(--gold-bright);
+}
+
+.timeline__more:active {
+  transform: scale(0.97);
 }
 .timeline__more-mark {
   font-size: 1.05em;
@@ -1123,11 +1134,11 @@ a.intro__overview-item:focus-visible {
   overflow-x: clip;
 }
 
-/* S16: カードの登場はゆっくり起き上がる（色の変化は従来どおり速く） */
+/* S16: カードの登場は奥から起き上がる（色の変化は従来どおり速く） */
 .timeline__item.reveal {
   transition:
-    opacity var(--dur-slow) var(--ease-out),
-    transform var(--dur-slow) var(--ease-out),
+    opacity var(--dur-reveal) var(--ease-out),
+    transform var(--dur-reveal) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
@@ -1238,10 +1249,11 @@ a.intro__overview-item.is-current .intro__overview-text {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
+  /* 非表示（退出）は200ms ease-in、表示（登場）は300ms ease-out の非対称 */
   transition:
-    opacity 300ms ease,
-    transform 300ms ease,
-    background-color var(--dur-fast) ease;
+    opacity 200ms var(--ease-in),
+    transform 200ms var(--ease-in),
+    background-color var(--dur-fast) var(--ease-out);
   backdrop-filter: blur(6px);
 }
 
@@ -1249,6 +1261,23 @@ a.intro__overview-item.is-current .intro__overview-text {
   opacity: 1;
   transform: none;
   pointer-events: auto;
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 300ms var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.back-to-top:active {
+  transform: scale(0.97);
+  transition-duration: 120ms;
+}
+
+.filter-bar__fav-btn {
+  transition: transform 120ms var(--ease-out);
+}
+
+.filter-bar__fav-btn:active {
+  transform: scale(0.97);
 }
 
 .back-to-top:hover,

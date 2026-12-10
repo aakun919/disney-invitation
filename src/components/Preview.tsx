@@ -30,8 +30,26 @@ export default function Preview() {
 
     const revealElements = document.querySelectorAll<HTMLElement>(".reveal");
 
+    // 表示完了後は will-change を外し、レイヤーをページ存続中保持しない
+    const releaseWillChange = (el: HTMLElement) => {
+      const onEnd = (event: TransitionEvent) => {
+        if (event.propertyName !== "opacity") return;
+        el.style.willChange = "auto";
+        el.removeEventListener("transitionend", onEnd);
+      };
+      el.addEventListener("transitionend", onEnd);
+    };
+
+    const reveal = (el: HTMLElement) => {
+      el.classList.add("is-visible");
+      releaseWillChange(el);
+    };
+
     if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
-      revealElements.forEach((el) => el.classList.add("is-visible"));
+      revealElements.forEach((el) => {
+        el.classList.add("is-visible");
+        el.style.willChange = "auto";
+      });
       return;
     }
 
@@ -39,7 +57,7 @@ export default function Preview() {
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            reveal(entry.target as HTMLElement);
             observer.unobserve(entry.target);
           }
         });
@@ -52,11 +70,16 @@ export default function Preview() {
 
     revealElements.forEach((el) => observer.observe(el));
 
-    // フォールバック: 万一IntersectionObserverが発火しなかった場合でも確実に表示
+    // フォールバック: 万一IntersectionObserverが発火しなかった場合の保険。
+    // 画面外の要素まで先行表示するとスクロール演出が消えるため、画面内の要素だけに限る
     const fallbackTimer = setTimeout(() => {
       revealElements.forEach((el) => {
-        if (!el.classList.contains("is-visible")) {
-          el.classList.add("is-visible");
+        if (
+          !el.classList.contains("is-visible") &&
+          el.getBoundingClientRect().top < window.innerHeight
+        ) {
+          reveal(el);
+          observer.unobserve(el);
         }
       });
     }, 1200);

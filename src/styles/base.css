@@ -154,13 +154,73 @@ p {
   opacity: 0;
   transform: translateY(var(--reveal-distance));
   transition:
-    opacity var(--dur-slow) var(--ease-out),
-    transform var(--dur-slow) var(--ease-out);
+    opacity var(--dur-reveal) var(--ease-out),
+    transform var(--dur-reveal) var(--ease-out);
   transition-delay: var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
 
 .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* セクションヒーローは少しゆったり登場する */
+.section-hero.reveal {
+  transition-duration: var(--dur-hero);
+}
+
+/* セクション内スタッガー: 見出し→本文→補足を 0/80/160ms で段階表示する */
+.section-hero__latin-wrap,
+.section-hero__title,
+.section-hero__date,
+.section-hero__park,
+.section-hero__lead,
+.section-hero .section-hero__ornament,
+.intro__title,
+.intro__lead,
+.intro__facts,
+.intro__overview,
+.intro__note {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--dur-reveal) var(--ease-out),
+    transform var(--dur-reveal) var(--ease-out);
+}
+
+.section-hero__latin-wrap,
+.intro__title {
+  transition-delay: 0ms;
+}
+
+.section-hero__title,
+.intro__lead {
+  transition-delay: 80ms;
+}
+
+.section-hero__date,
+.section-hero__park,
+.section-hero__lead,
+.section-hero .section-hero__ornament,
+.intro__facts,
+.intro__overview,
+.intro__note {
+  transition-delay: 160ms;
+}
+
+.section-hero.is-visible .section-hero__latin-wrap,
+.section-hero.is-visible .section-hero__title,
+.section-hero.is-visible .section-hero__date,
+.section-hero.is-visible .section-hero__park,
+.section-hero.is-visible .section-hero__lead,
+.section-hero.is-visible .section-hero__ornament,
+.intro.is-visible .section-hero__latin-wrap,
+.intro.is-visible .intro__title,
+.intro.is-visible .intro__lead,
+.intro.is-visible .intro__facts,
+.intro.is-visible .intro__overview,
+.intro.is-visible .intro__note {
   opacity: 1;
   transform: none;
 }
@@ -214,6 +274,21 @@ p {
   }
 
   .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .section-hero__latin-wrap,
+  .section-hero__title,
+  .section-hero__date,
+  .section-hero__park,
+  .section-hero__lead,
+  .section-hero__ornament,
+  .intro__title,
+  .intro__lead,
+  .intro__facts,
+  .intro__overview,
+  .intro__note {
     opacity: 1;
     transform: none;
   }

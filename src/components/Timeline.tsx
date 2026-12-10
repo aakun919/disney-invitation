@@ -128,7 +128,13 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
     <section className="timeline" aria-label={dayLabel ?? undefined} ref={sectionRef}>
       <h2 className="timeline__day-label">{dayLabel}</h2>
       {visibleItems.map((item, i) => (
-        <TimelineCard key={item.id} item={item} nowState={stateOf(i)} masked={isMasked(item)} />
+        <TimelineCard
+          key={item.id}
+          item={item}
+          index={i}
+          nowState={stateOf(i)}
+          masked={isMasked(item)}
+        />
       ))}
       {favoritesOnly && visibleItems.length === 0 && (
         <p className="timeline__empty">この日のお気に入りは、まだありません。</p>
@@ -139,10 +145,12 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
 
 function TimelineCard({
   item,
+  index,
   nowState,
   masked,
 }: {
   item: ScheduleItem;
+  index: number;
   nowState: NowState | null;
   masked: boolean;
 }) {
@@ -161,7 +169,10 @@ function TimelineCard({
     .join(" ");
 
   return (
-    <article className={className}>
+    <article
+      className={className}
+      style={{ "--reveal-delay": `${(index % 3) * 80}ms` } as React.CSSProperties}
+    >
       <time
         className={`timeline__time${item.status === "confirmed" ? " timeline__time--confirmed" : ""}`}
         dateTime={item.time}

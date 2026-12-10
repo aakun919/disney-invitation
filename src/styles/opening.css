@@ -269,11 +269,13 @@
   transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.opening__cta:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 8px 28px rgba(201, 169, 106, 0.4),
-    0 0 0 1px rgba(232, 213, 168, 0.7);
+@media (hover: hover) {
+  .opening__cta:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 28px rgba(201, 169, 106, 0.4),
+      0 0 0 1px rgba(232, 213, 168, 0.7);
+  }
 }
 
 .opening__cta:active {
@@ -309,6 +311,11 @@
 /* 封筒がゆったり浮かぶ */
 .opening__stage--sealed .opening__envelope {
   animation: envelope-float 7s ease-in-out infinite alternate;
+}
+
+/* 予備動作中は浮遊を止め、インラインの沈み込み遷移に任せる */
+.opening__stage--anticipating .opening__envelope {
+  animation: none;
 }
 
 @keyframes envelope-float {
