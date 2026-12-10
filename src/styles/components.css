@@ -360,6 +360,29 @@
   border-top: 1px solid rgba(201, 169, 106, 0.12);
 }
 
+/* ボタンが縮むと日本語ラベルが縦に折れるため、縮ませず折り返す */
+.timeline__actions > * {
+  flex-shrink: 0;
+}
+
+/* ?unmask=1 確認プレビュー専用: 雲の解除演出の再生ボタン */
+.timeline__replay {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid rgba(201, 169, 106, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gold);
+  font-size: var(--fs-300);
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+
+.timeline__replay:active {
+  transform: scale(0.97);
+}
+
 /* ============================================================
    CheckItem — 予定チェック項目
    ============================================================ */
@@ -586,20 +609,20 @@
   border-radius: 14px;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(240, 244, 255, 0.10), rgba(240, 244, 255, 0.04));
-  backdrop-filter: blur(1.5px);
+  background: linear-gradient(180deg, rgba(240, 244, 255, 0.20), rgba(240, 244, 255, 0.10));
+  backdrop-filter: blur(2px);
   /* 解除演出: 雲全体が薄れながらわずかに広がる（漂いは内側の blob 側で継続） */
   transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out);
+    opacity 800ms var(--ease-out),
+    transform 800ms var(--ease-out);
 }
 
 .timeline__cloud--revealing {
   opacity: 0;
-  transform: scale(1.04);
+  transform: scale(1.06);
 }
 
-/* 雲が晴れる間の中身の登場: タイトル150ms、説明まわり250ms遅れ */
+/* 雲が晴れる間の中身の登場: タイトル220ms、説明まわり340ms遅れ */
 @keyframes timeline-reveal-enter {
   from {
     opacity: 0;
@@ -612,21 +635,21 @@
 }
 
 .timeline__reveal-enter {
-  animation: timeline-reveal-enter 500ms var(--ease-out) both;
+  animation: timeline-reveal-enter 550ms var(--ease-out) both;
 }
 
 .timeline__reveal-enter--title {
-  animation-delay: 150ms;
+  animation-delay: 220ms;
 }
 
 .timeline__reveal-enter--desc {
-  animation-delay: 250ms;
+  animation-delay: 340ms;
 }
 
 .timeline__cloud-blob {
   position: absolute;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(244, 247, 255, 0.5) 0%, rgba(244, 247, 255, 0) 70%);
+  background: radial-gradient(ellipse at center, rgba(244, 247, 255, 0.62) 0%, rgba(244, 247, 255, 0) 70%);
   filter: blur(6px);
 }
 

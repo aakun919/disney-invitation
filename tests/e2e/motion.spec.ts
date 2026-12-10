@@ -257,6 +257,45 @@ test("雲マスク解除演出: ?unmask=1 プレビューで画面内に入る�
   });
   await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
   await expect(day1.locator(".timeline__item--masked")).toHaveCount(0);
+
+  // 解除後もカード自体が透明になっていないこと（is-visible が再描画で消える回帰の防止）
+  const revealedCard = day1.locator(".timeline__item", { hasText: "入園・パーク内を楽しむ" });
+  await expect
+    .poll(() => revealedCard.evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 })
+    .toBe("1");
+});
+
+test("雲マスク解除演出: プレビューでは雲が一拍見えてから晴れ、もう一度再生できる（390px）", async ({ page }) => {
+  await reachPreview(page, { width: 390, height: 844 });
+
+  const day1 = page.locator("#day1");
+  const masked = day1.locator(".timeline__item--masked");
+  await expect(masked).toHaveCount(1);
+
+  // 画面内に入れた直後は雲の状態が一拍残る（登場と重ならない）
+  await masked.scrollIntoViewIfNeeded();
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(1);
+  await expect(day1.getByRole("heading", { name: "？？？" })).toBeVisible();
+
+  // その後、雲が晴れてタイトルが現れる
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
+
+  // 「もう一度」で雲に戻り、再び晴れる
+  await day1.getByRole("button", { name: "雲の演出をもう一度" }).click();
+  await expect(day1.locator(".timeline__item--masked")).toHaveCount(1);
+  await expect(day1.getByRole("heading", { name: "入園・パーク内を楽しむ" })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(day1.locator(".timeline__cloud")).toHaveCount(0);
+
+  // 再生後もカードが透明になっていないこと
+  const replayedCard = day1.locator(".timeline__item", { hasText: "入園・パーク内を楽しむ" });
+  await expect
+    .poll(() => replayedCard.evaluate((el) => getComputedStyle(el).opacity), { timeout: 5000 })
+    .toBe("1");
 });
 
 test("雲マスク解除演出: reduced-motion では雲が残らず即時に公開される（390px）", async ({ page }) => {

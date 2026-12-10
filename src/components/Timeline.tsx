@@ -145,7 +145,7 @@ export default function Timeline({ items, dayLabel, dateISO, favoritesOnly }: Ti
   );
 }
 
-/** 雲マスク解除の状態。revealing は雲が600msかけて晴れる途中 */
+/** 雲マスク解除の状態。revealing は雲が800msかけて晴れる途中 */
 type RevealPhase = "masked" | "revealing" | "revealed";
 
 function prefersReducedMotion(): boolean {
@@ -172,9 +172,14 @@ function TimelineCard({
 
   // 初期表示で既に公開済みのものは演出なしで静止。雲の中のものは masked から始まる
   const [phase, setPhase] = useState<RevealPhase>(() => (timeMasked ? "masked" : "revealed"));
+  // 登場（.reveal の is-visible）はカード自身の状態で持つ。
+  // Preview側の監視が class を直接付けると、phase 変化で className が
+  // 変わった再描画で is-visible が消え、カードが透明のまま戻らなくなるため
+  const [entered, setEntered] = useState(false);
   const cardRef = useRef<HTMLElement | null>(null);
   const timersRef = useRef<number[]>([]);
-  const mountTimeRef = useRef(performance.now());
+  /** プレビューの自動再生は1回だけ（「もう一度」は手動タイマーで再生する） */
+  const autoPlayedRef = useRef(false);
 
   const clearTimers = () => {
     timersRef.current.forEach((t) => window.clearTimeout(t));
@@ -188,8 +193,36 @@ function TimelineCard({
       return;
     }
     setPhase("revealing");
-    timersRef.current.push(window.setTimeout(() => setPhase("revealed"), 600));
+    timersRef.current.push(window.setTimeout(() => setPhase("revealed"), 800));
   };
+
+  // プレビュー専用: 雲に戻して解除演出をもう一度再生する
+  const replayReveal = () => {
+    clearTimers();
+    setPhase("masked");
+    timersRef.current.push(window.setTimeout(startReveal, 650));
+  };
+
+  // 登場: 画面内に入ったら is-visible を付ける（Preview側の監視と同じ条件）
+  useEffect(() => {
+    if (entered) return;
+    if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") {
+      setEntered(true);
+      return;
+    }
+    const el = cardRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        setEntered(true);
+        observer.disconnect();
+      },
+      { rootMargin: "0px 0px -40px 0px", threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [entered]);
 
   // 本番: セッション中に開始3時間前を迎えたら解除演出を再生する
   useEffect(() => {
@@ -198,19 +231,21 @@ function TimelineCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeMasked, preview]);
 
-  // プレビュー: 画面内に入ったら解除演出を再生する（表示直後から見えているものは800ms置く）
+  // プレビュー: 画面内に入ったら解除演出を再生する。
+  // カードの登場（フリップイン550ms）と重なると雲が晴れる瞬間が見えないため、
+  // 登場が落ち着いて雲の状態が一拍見えてから晴らす（1100ms置く）
   useEffect(() => {
-    if (!preview || phase !== "masked") return;
+    if (!preview || phase !== "masked" || autoPlayedRef.current) return;
     const el = cardRef.current;
     if (!el) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         observer.disconnect();
-        const delay = performance.now() - mountTimeRef.current < 200 ? 800 : 0;
-        timersRef.current.push(window.setTimeout(startReveal, delay));
+        autoPlayedRef.current = true;
+        timersRef.current.push(window.setTimeout(startReveal, 1100));
       },
-      { threshold: 0.3 }
+      { threshold: 0.45 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -227,6 +262,7 @@ function TimelineCard({
     "timeline__item",
     "reveal",
     "reveal--flip",
+    entered ? "is-visible" : "",
     nowState === "now" ? "timeline__item--now" : "",
     nowState === "past" ? "timeline__item--past" : "",
     masked ? "timeline__item--masked" : "",
@@ -299,6 +335,11 @@ function TimelineCard({
           <div className={`timeline__actions${enterDesc}`}>
             <CheckItem item={item} />
             <FavoriteButton id={item.id} label={item.title} />
+            {preview && timeMasked && phase === "revealed" && (
+              <button type="button" className="timeline__replay" onClick={replayReveal}>
+                雲の演出をもう一度
+              </button>
+            )}
           </div>
         )}
         {phase !== "revealed" && (
