@@ -456,10 +456,11 @@
   font-weight: 500;
 }
 
-/* ---- カードのアクションは1行に（チェック左／お気に入り右） ---- */
+/* ---- カードのアクションは1行に（チェック左／お気に入り右）。
+        プレビューの再生ボタンが加わると収まらないため、その場合は折り返す ---- */
 .timeline__actions {
   justify-content: space-between;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 /* 印刷時はイントロの装飾を抑える */
